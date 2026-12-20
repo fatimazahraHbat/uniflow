@@ -1,18 +1,13 @@
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: web-config
-  namespace: etudiants
-data:
-  DB_URL: jdbc:postgresql://db:5432/universite
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: web
-  namespace: etudiants
+  namespace: uniflow
+  labels:
+    app: web
 spec:
   replicas: 2
+  revisionHistoryLimit: 5
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -26,19 +21,30 @@ spec:
       labels:
         app: web
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
       initContainers:
-        - name: attendre-la-base
+        - name: attendre-db
           image: busybox:1.36
-          command: ["sh", "-c", "until nc -z db 5432; do echo attente de la base; sleep 2; done"]
+          command: ["sh", "-c", "until nc -z db 5432; do echo 'Attente de PostgreSQL...'; sleep 2; done"]
       containers:
         - name: web
-          image: ghcr.io/fatimazahrahbat/gestion-etudiants:latest
+          image: ghcr.io/fatimazahrahbat/uniflow:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
-          envFrom:
-            - configMapRef:
-                name: web-config
           env:
+            - name: DB_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: uniflow-config
+                  key: DB_URL
+            - name: SPRING_APPLICATION_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: uniflow-config
+                  key: SPRING_APPLICATION_NAME
             - name: DB_USERNAME
               valueFrom:
                 secretKeyRef:
@@ -60,30 +66,16 @@ spec:
               path: /actuator/health/readiness
               port: 8080
             periodSeconds: 5
+            failureThreshold: 3
           livenessProbe:
             httpGet:
               path: /actuator/health/liveness
               port: 8080
             periodSeconds: 10
+            failureThreshold: 3
           resources:
             requests:
-              cpu: 100m
+              cpu: 250m
               memory: 384Mi
             limits:
               memory: 768Mi
-          securityContext:
-            runAsNonRoot: true
-            runAsUser: 10001
-            allowPrivilegeEscalation: false
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: web
-  namespace: etudiants
-spec:
-  selector:
-    app: web
-  ports:
-    - port: 8080
-      targetPort: 8080

@@ -1,4 +1,4 @@
-name: CI - Gestion des étudiants
+name: CI - UniFlow
 
 on:
   push:
@@ -112,34 +112,34 @@ jobs:
 
       - name: Créer l'espace de noms et le secret
         run: |
-          kubectl apply -f k8s/00-namespace.yaml
-          kubectl -n etudiants create secret generic db-credentials \
-            --from-literal=POSTGRES_DB=universite \
-            --from-literal=POSTGRES_USER=appuser \
+          kubectl apply -f kubernetes/namespace.yaml
+          kubectl -n uniflow create secret generic db-credentials \
+            --from-literal=POSTGRES_DB=uniflow \
+            --from-literal=POSTGRES_USER=uniflow \
             --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 16)"
 
       - name: Déployer les manifestes
         run: |
-          kubectl apply -f k8s/
-          kubectl -n etudiants set image deployment/web web="$IMAGE"
+          kubectl apply -f kubernetes/configmap.yaml -f kubernetes/postgres-service.yaml -f kubernetes/postgres-statefulset.yaml -f kubernetes/service.yaml -f kubernetes/deployment.yaml
+          kubectl -n uniflow set image deployment/web web="$IMAGE"
 
       - name: Attendre le déploiement
         run: |
-          kubectl -n etudiants rollout status statefulset/db --timeout=180s
-          kubectl -n etudiants rollout status deployment/web --timeout=300s
+          kubectl -n uniflow rollout status statefulset/db --timeout=180s
+          kubectl -n uniflow rollout status deployment/web --timeout=300s
 
       - name: Smoke tests
         run: |
-          kubectl -n etudiants port-forward svc/web 8080:8080 > port-forward.log 2>&1 &
+          kubectl -n uniflow port-forward svc/web 8080:8080 > port-forward.log 2>&1 &
           curl --fail --retry 15 --retry-delay 2 --retry-connrefused http://localhost:8080/actuator/health/readiness
           mvn -B test -Dtest=RunCucumberTest "-Dcucumber.filter.tags=@smoke" -Dapp.baseUrl=http://localhost:8080
 
       - name: Diagnostic en cas d'échec
         if: failure()
         run: |
-          kubectl -n etudiants get pods,svc
-          kubectl -n etudiants describe pods
-          kubectl -n etudiants logs deployment/web --tail=100
+          kubectl -n uniflow get pods,svc
+          kubectl -n uniflow describe pods
+          kubectl -n uniflow logs deployment/web --tail=100
 
       - name: Publier le rapport
         if: always()
