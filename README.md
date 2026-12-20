@@ -1,6 +1,6 @@
-# Gestion des étudiants
+# UniFlow
 
-![CI](https://github.com/fatimazahraHbat/gestion-etudiants/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/fatimazahraHbat/uniflow/actions/workflows/ci.yml/badge.svg)
 
 API REST Spring Boot de gestion des étudiants, avec PostgreSQL et Docker Compose.
 
