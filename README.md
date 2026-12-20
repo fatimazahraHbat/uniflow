@@ -1,4 +1,4 @@
-# Gestion des étudiants
+# UniFlow - Plateforme de gestion des formations
 
 ![CI](https://github.com/fatimazahraHbat/gestion-etudiants/actions/workflows/ci.yml/badge.svg)
 
