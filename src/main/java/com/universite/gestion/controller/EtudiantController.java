@@ -20,8 +20,12 @@ public class EtudiantController {
         this.repository = repository;
     }
 
+    // Lister tous les étudiants, ou chercher par nom : /api/etudiants?nom=fati
     @GetMapping
-    public List<Etudiant> lister() {
+    public List<Etudiant> lister(@RequestParam(required = false) String nom) {
+        if (nom != null && !nom.isBlank()) {
+            return repository.findByNomContainingIgnoreCase(nom);
+        }
         return repository.findAll();
     }
 
